@@ -4,8 +4,8 @@ A PostgreSQL 16 database for a fictional group of three city hotels (Berlin, Ham
 
 The central design goal is that the database itself enforces the business rules. A room cannot be double booked even when two sessions book at the same moment, prices are calculated night by night from seasonal rates and frozen at booking, and illegal status changes, negative deposits or reviews before check-out are all refused by constraints or triggers.
 
-- Report: `[add the link or file name of the PDF report]`
-- Video demonstration: `[add the YouTube or OneDrive link]`
+- Report: `[final hotel database report]`
+- Video demonstration: `[https://youtu.be/3OLMD5lcwig]`
 
 ![Entity relationship diagram](docs/erd.png)
 
