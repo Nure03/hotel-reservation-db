@@ -1,0 +1,19 @@
+
+== Index benchmarks on 249,600 stays (median of 9 runs; W1 median of 5)
+ id |            query             | without_ms | with_ms |    effect    |     plan_without     |                      plan_with                       
+----+------------------------------+------------+---------+--------------+----------------------+------------------------------------------------------
+ B1 | Guest history by email       |     24.135 |   0.028 | 862x faster  | Index Scan, Seq Scan | Bitmap Heap Scan, Bitmap Index Scan, Index Scan
+ B2 | Folio totals, one booking    |     28.031 |   0.018 | 1557x faster | Seq Scan             | Index Scan
+ B3 | Arrivals list, hotel and day |     15.646 |   0.024 | 652x faster  | Seq Scan             | Bitmap Heap Scan, Bitmap Index Scan
+ B4 | Availability search (GiST)   |     24.715 |   0.357 | 69x faster   | Seq Scan             | Bitmap Heap Scan, Bitmap Index Scan, Index Only Scan
+ W1 | Insert 50,000 payments       |     94.028 | 127.159 | 35% slower   | Function Scan        | Function Scan
+
+== Storage cost of the indexes
+       index_name        |  size   
+-------------------------+---------
+ rr_no_double_booking    | 11 MB
+ payment_resv_idx        | 9328 kB
+ reservation_guest_idx   | 3432 kB
+ service_charge_resv_idx | 2896 kB
+ rr_arrival_idx          | 1688 kB
+

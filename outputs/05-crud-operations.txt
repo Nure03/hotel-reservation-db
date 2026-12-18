@@ -1,0 +1,97 @@
+
+== C1  Register a new guest (email kept in mixed case on purpose)
+ guest_id | first_name |         email         
+----------+------------+-----------------------
+       91 | Mina       | Mina.Seo@mail.example
+
+== C2  Book a Deluxe King in Berlin, 12 to 15 March 2027, through book_room()
+ reservation_id | room_number | room_total 
+----------------+-------------+------------
+            348 | 104         |     492.00
+
+== C3  Take the 20 per cent deposit
+ payment_id | reservation_id |  kind   | amount 
+------------+----------------+---------+--------
+        475 |            348 | deposit |  98.40
+
+== R1  The new booking as the front desk sees it (folio view)
+ reservation_id | guest_name |  check_in  | nights | room_total | amount_paid | balance 
+----------------+------------+------------+--------+------------+-------------+---------
+            348 | Mina Seo   | 2027-03-12 |      3 |     492.00 |       98.40 |  393.60
+
+== R2  Guest history looked up by email typed in capitals (case-insensitive index)
+ reservation_id |  city   |  check_in  | nights |   status    | amount_due 
+----------------+---------+------------+--------+-------------+------------
+            104 | Hamburg | 2026-10-21 |      4 | checked_out |     994.00
+             45 | Munich  | 2026-10-26 |      3 | checked_out |     812.00
+            150 | Berlin  | 2026-11-17 |      1 | checked_out |     396.50
+            147 | Hamburg | 2026-11-23 |      2 | cancelled   |       0.00
+             57 | Berlin  | 2026-12-12 |      1 | confirmed   |     306.00
+            197 | Hamburg | 2026-12-14 |      2 | confirmed   |     228.00
+            268 | Hamburg | 2026-12-17 |      6 | confirmed   |     789.00
+             89 | Munich  | 2026-12-23 |      7 | confirmed   |     896.00
+
+== R3  Arrivals list for Fernhill Berlin Mitte on 20 December 2026
+ room_number | type |     guest      | nights | adults | children | special_requests 
+-------------+------+----------------+--------+--------+----------+------------------
+ 101         | STD  | Diego Lindgren |      6 |      2 |        1 | 
+ 301         | FAM  | Diego Lindgren |      6 |      2 |        1 | 
+
+== U1  Guest changes phone number
+ guest_id | first_name |    phone     
+----------+------------+--------------
+       91 | Mina       | +82 555 0777
+
+== U2  Check-out for reservation 240 (Munich). First attempt: balance still open
+psql:sql/05-crud-operations.sql:68: ERROR:  Reservation 240 still owes EUR 200.80
+CONTEXT:  PL/pgSQL function check_out(integer) line 9 at RAISE
+== U2  Settle the balance, then check out; the trigger writes the audit trail
+ payment_id |  kind   | amount 
+------------+---------+--------
+        476 | balance | 200.80
+
+ old_status | new_status  |    changed_at    
+------------+-------------+------------------
+            | confirmed   | 2026-11-11 17:34
+ confirmed  | checked_in  | 2026-12-09 15:00
+ checked_in | checked_out | 2026-12-14 11:05
+
+== U3  Berlin raises summer 2027 prices by 5 per cent
+ code |      valid_during       | new_rate 
+------+-------------------------+----------
+ STD  | [2027-05-01,2027-10-01) |   151.00
+ STE  | [2027-05-01,2027-10-01) |   317.00
+ DLX  | [2027-05-01,2027-10-01) |   207.00
+ FAM  | [2027-05-01,2027-10-01) |   234.00
+ TWN  | [2027-05-01,2027-10-01) |   151.00
+
+== U3  Booking 220 keeps the price agreed when it was made; a new quote uses the new rate
+ reservation_id |          stay           | agreed_total | price_today 
+----------------+-------------------------+--------------+-------------
+            220 | [2027-06-06,2027-06-13) |      1561.00 |     1638.00
+
+== D1  A spa charge was posted to the wrong guest: remove it
+ charge_id | reservation_id | service_id | quantity | unit_price 
+-----------+----------------+------------+----------+------------
+       197 |            148 |          3 |        2 |      35.00
+
+== D2  Cancellations are soft deletes: 11 days ahead = refund, 4 days ahead = fee
+ reservation_id | refunded 
+----------------+----------
+             72 |   119.20
+            197 |     0.00
+
+== D2  Rooms released by trigger, history kept
+ reservation_id | room_id |          stay           | released 
+----------------+---------+-------------------------+----------
+             72 |      12 | [2026-12-21,2026-12-25) | t
+            197 |      13 | [2026-12-14,2026-12-16) | t
+
+== D3  Erase a guest with no stays (GDPR request); a guest with history is protected
+ guest_id |          email           
+----------+--------------------------
+       92 | test.person@mail.example
+
+psql:sql/05-crud-operations.sql:121: NOTICE:  Guest 2 not deleted: update or delete on table "guest" violates foreign key constraint "reservation_guest_id_fkey" on table "reservation"
+
+All CRUD steps rolled back; sample data unchanged.

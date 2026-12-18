@@ -1,0 +1,44 @@
+== Part A: naive check-then-insert, no constraint
+   session A checked availability, room looks free: t
+   session B checked availability, room looks free: t
+ session | room |          stay           
+---------+------+-------------------------
+ A       | 302  | [2027-02-01,2027-02-04)
+ B       | 302  | [2027-02-01,2027-02-04)
+
+   -> two rows for the same room and nights: the race condition is real
+
+== Part B: book_room() for the last free Junior Suite in Berlin, two sessions
+ free_suites 
+-------------
+           1
+
+ session | reservation_id | room_number | room_total 
+---------+----------------+-------------+------------
+ A       |            354 | 302         |     756.00
+
+   session B starts at 16:05:11.029 and has to wait for A
+   NOTICE:  Room 302 was just taken by another booking, trying the next room
+   ERROR:  No free room of the requested type at hotel 1 for [2027-02-01,2027-02-04)
+   session A committed at 16:05:12.566
+   session B finished at 16:05:12.567
+
+== Part C: two free Standard rooms, two sessions at once
+ session | reservation_id | room_number | room_total 
+---------+----------------+-------------+------------
+ A       |            356 | 101         |     360.00
+
+NOTICE:  Room 101 was just taken by another booking, trying the next room
+ session | reservation_id | room_number | room_total 
+---------+----------------+-------------+------------
+ B       |            357 | 102         |     360.00
+
+   -> B tried A's room first, lost it, and was moved to the next free room
+
+== Clean-up
+ reservation_id 
+----------------
+            354
+            356
+            357
+

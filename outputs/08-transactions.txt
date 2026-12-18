@@ -1,0 +1,30 @@
+
+== TX1  A family asks for a Family Room plus a Junior Suite in Munich.
+        Munich has no suites, so the second step fails and the whole booking must vanish.
+ bookings_for_guest_30_before 
+------------------------------
+                            4
+
+   step 1 done inside the transaction: reservation 353 room 202
+psql:sql/08-transactions.sql:20: ERROR:  No rate defined for 3 of the 3 nights requested
+CONTEXT:  PL/pgSQL function fn_stay_price(integer,smallint,daterange) line 16 at RAISE
+PL/pgSQL function add_room(integer,character varying) line 23 at assignment
+   step 2 failed, so the transaction is aborted; ROLLBACK undoes step 1 as well
+ bookings_for_guest_30_after 
+-----------------------------
+                           4
+
+
+== TX2  Posting a guest's extras at check-out. One line is mistyped (quantity 99).
+ reservation_id | guest_name | extras_before 
+----------------+------------+---------------
+            148 | Wei Mehta  |             0
+
+psql:sql/08-transactions.sql:34: ERROR:  new row for relation "service_charge" violates check constraint "service_charge_quantity_check"
+DETAIL:  Failing row contains (201, 148, 6, 99, 22.00, 2026-12-14 11:05:08.520259+01).
+   rolled back to the savepoint: the breakfast line survives, the bad line is gone
+ reservation_id | guest_name | extras_after 
+----------------+------------+--------------
+            148 | Wei Mehta  |        59.00
+
+   (a real front desk would COMMIT here; the demo rolls back to keep the sample data unchanged)

@@ -1,0 +1,29 @@
+
+== Integrity test results
+ test |              rule               | outcome | sqlstate |            raised_by             
+------+---------------------------------+---------+----------+----------------------------------
+ T01  | Same room, overlapping nights   | PASS    | 23P01    | rr_no_double_booking
+ T02  | Same room, back-to-back stays   | PASS    | 00000    | accepted, as it should be
+ T03  | Check-out before check-in       | PASS    | 22023    | function book_room (dates)
+ T04  | 3 adults in a 2-person room     | PASS    | 23514    | function book_room (capacity)
+ T05  | Room from another hotel         | PASS    | 23503    | rr_room_fk
+ T06  | Staff booking for another hotel | PASS    | 23503    | reservation_staff_same_hotel_fk
+ T07  | Negative deposit                | PASS    | 23514    | payment_refund_sign
+ T08  | Rating of 6 stars               | PASS    | 23514    | review_rating_check
+ T09  | Duplicate email, different case | PASS    | 23505    | guest_email_ci_uk
+ T10  | Delete guest with bookings      | PASS    | 23503    | reservation_guest_id_fkey
+ T11  | checked_out back to confirmed   | PASS    | 23514    | trigger reservation_status_guard
+ T12  | Review before check-out         | PASS    | 23514    | trigger review_guard
+ T13  | Overlapping rate periods        | PASS    | 23P01    | room_rate_no_overlap
+ T14  | Extra on a cancelled booking    | PASS    | 23514    | trigger service_charge_guard
+ T15  | Discontinued service            | PASS    | 23514    | trigger service_charge_guard
+ T16  | Check-out with balance owed     | PASS    | P0001    | procedure check_out
+ T17  | Room under maintenance          | PASS    | P0001    | function fn_assign_room
+ T18  | Stay longer than 30 nights      | PASS    | 23514    | rr_stay_valid
+ T19  | Malformed email address         | PASS    | 23514    | guest_email_check
+ T20  | Delete booking with payments    | PASS    | 23503    | payment_reservation_id_fkey
+
+ passed | failed 
+--------+--------
+     20 |      0
+

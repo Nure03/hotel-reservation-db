@@ -1,0 +1,9 @@
+Building Fernhill Hotels database...
+  01 schema, constraints and indexes
+  02 views
+  03 functions, procedure and triggers
+  04 sample data
+ hotels | rooms | guests | reservations | room_bookings | payments | reviews 
+--------+-------+--------+--------------+---------------+----------+---------
+      3 |    25 |     90 |          347 |           361 |      474 |      84
+

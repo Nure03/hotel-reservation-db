@@ -1,0 +1,142 @@
+
+== Q1  Availability: free rooms in Berlin, 8 to 11 January 2027, for 2 adults
+       (anti-join with range overlap, function call per group)
+ code |      name       | free_rooms | quote_3_nights 
+------+-----------------+------------+----------------
+ STD  | Standard Double |          2 |         360.00
+ TWN  | Twin            |          2 |         360.00
+ DLX  | Deluxe King     |          2 |         492.00
+ STE  | Junior Suite    |          1 |         756.00
+
+== Q2  November 2026 performance: occupancy, ADR and RevPAR per hotel
+       (CTEs, generate_series for room-night supply, derived ratios)
+  city   | room_nights_available | room_nights_sold | occupancy_pct | adr_eur | revpar_eur 
+---------+-----------------------+------------------+---------------+---------+------------
+ Berlin  |                   330 |              108 |          32.7 |  160.54 |      52.54
+ Munich  |                   180 |               67 |          37.2 |  131.85 |      49.08
+ Hamburg |                   240 |               58 |          24.2 |  145.86 |      35.25
+
+== Q3  Realised revenue per hotel and month with a running total
+       (FULL JOIN of two aggregates, window SUM OVER PARTITION)
+  city   |  month   | room_revenue | extras_revenue |  total   | running_total 
+---------+----------+--------------+----------------+----------+---------------
+ Berlin  | Oct 2026 |      8984.00 |        1911.50 | 10895.50 |      10895.50
+ Berlin  | Nov 2026 |     17338.00 |        4288.50 | 21626.50 |      32522.00
+ Berlin  | Dec 2026 |      5202.00 |        1851.50 |  7053.50 |      39575.50
+ Hamburg | Oct 2026 |      4986.00 |        1070.00 |  6056.00 |       6056.00
+ Hamburg | Nov 2026 |      8460.00 |        1640.50 | 10100.50 |      16156.50
+ Hamburg | Dec 2026 |      1485.00 |         485.00 |  1970.00 |      18126.50
+ Munich  | Oct 2026 |      4850.00 |        1259.00 |  6109.00 |       6109.00
+ Munich  | Nov 2026 |      8834.00 |        2310.00 | 11144.00 |      17253.00
+ Munich  | Dec 2026 |      2544.00 |        1230.00 |  3774.00 |      21027.00
+
+== Q4  Top 10 guests by spend on completed stays, with loyalty tier
+       (GROUP BY, RANK window function, CASE)
+ rank |    guest_name    | stays | nights | spend_eur |  tier  
+------+------------------+-------+--------+-----------+--------
+    1 | Noah Karimi      |     4 |     18 |   3128.00 | Gold
+    2 | Lukas Johansson  |     3 |     13 |   2879.00 | Silver
+    3 | Ingrid Kaminski  |     2 |     11 |   2631.00 | Silver
+    4 | Ben Benali       |     2 |     11 |   2553.50 | Silver
+    5 | Omar Raman       |     3 |      8 |   2202.50 | Bronze
+    6 | Martina Lindgren |     3 |     10 |   2198.00 | Silver
+    7 | Erik Goldberg    |     3 |      9 |   2093.00 | Bronze
+    8 | Priya Goldberg   |     3 |     10 |   2052.50 | Silver
+    9 | Daniel Popescu   |     3 |      9 |   1987.50 | Bronze
+   10 | Jakob Farouk     |     2 |      7 |   1967.50 | Bronze
+
+== Q5  Lost business by booking channel
+       (conditional aggregation with FILTER, date arithmetic)
+ channel | bookings | cancelled | no_shows | lost_pct | avg_lead_days 
+---------+----------+-----------+----------+----------+---------------
+ website |      172 |        20 |        4 |     14.0 |          73.3
+ ota     |       95 |        11 |        1 |     12.6 |          70.7
+ phone   |       52 |         6 |        0 |     11.5 |          66.8
+ walk_in |       28 |         0 |        0 |      0.0 |          48.1
+
+== Q6  Guests in house with money still owed, by departure date
+       (view over three pre-aggregated child tables)
+ reservation_id |    guest_name    |          hotel           | check_out  | amount_due | amount_paid | balance 
+----------------+------------------+--------------------------+------------+------------+-------------+---------
+            326 | Martina Bianchi  | Fernhill Berlin Mitte    | 2026-12-10 |    1187.50 |           0 | 1187.50
+             54 | Kenji Kowalczyk  | Fernhill Berlin Mitte    | 2026-12-10 |     788.50 |      111.60 |  676.90
+             53 | Freya Mensah     | Fernhill Munich Altstadt | 2026-12-10 |     196.00 |       39.20 |  156.80
+            102 | Ben Benali       | Fernhill Munich Altstadt | 2026-12-11 |     600.00 |       98.00 |  502.00
+            223 | Liam Fischer     | Fernhill Berlin Mitte    | 2026-12-11 |     349.00 |       48.00 |  301.00
+            240 | Liam Farouk      | Fernhill Munich Altstadt | 2026-12-11 |     240.00 |       39.20 |  200.80
+             67 | Marie Fischer    | Fernhill Berlin Mitte    | 2026-12-12 |    1152.00 |      148.80 | 1003.20
+            264 | Laura Lefevre    | Fernhill Berlin Mitte    | 2026-12-12 |    1104.00 |      164.00 |  940.00
+            148 | Wei Mehta        | Fernhill Berlin Mitte    | 2026-12-12 |    1008.00 |      201.60 |  806.40
+            173 | Camille Lindgren | Fernhill Hamburg Hafen   | 2026-12-12 |     906.00 |      136.80 |  769.20
+            101 | Chloe Haddad     | Fernhill Berlin Mitte    | 2026-12-12 |     579.50 |       98.40 |  481.10
+            248 | Samuel Martins   | Fernhill Berlin Mitte    | 2026-12-12 |     405.00 |       72.00 |  333.00
+
+== Q7  Extras revenue by city and category, with subtotals
+       (GROUP BY ROLLUP, GROUPING for labels)
+    city    |   category    | units | revenue_eur 
+------------+---------------+-------+-------------
+ Berlin     | food_beverage |   297 |     5791.50
+ Berlin     | other         |    62 |     1404.00
+ Berlin     | wellness      |    11 |      385.00
+ Berlin     | transport     |     7 |      315.00
+ Berlin     | laundry       |    13 |      156.00
+ Berlin     | (subtotal)    |   390 |     8051.50
+ Hamburg    | food_beverage |   104 |     2045.50
+ Hamburg    | other         |    22 |      500.00
+ Hamburg    | wellness      |    13 |      455.00
+ Hamburg    | transport     |     3 |      135.00
+ Hamburg    | laundry       |     5 |       60.00
+ Hamburg    | (subtotal)    |   147 |     3195.50
+ Munich     | food_beverage |   173 |     3295.00
+ Munich     | other         |    43 |      962.00
+ Munich     | wellness      |     7 |      245.00
+ Munich     | transport     |     5 |      225.00
+ Munich     | laundry       |     6 |       72.00
+ Munich     | (subtotal)    |   234 |     4799.00
+ ALL HOTELS | (subtotal)    |   771 |    16046.00
+
+== Q8  Berlin reporting lines
+       (recursive CTE over the self-referencing staff table)
+       org_chart       |       role        | depth 
+-----------------------+-------------------+-------
+ Katrin Vogel          | general_manager   |     0
+     Jonas Brandt      | front_office_mgr  |     1
+         Leonie Keller | receptionist      |     2
+         Mehmet Aydin  | receptionist      |     2
+     Lukas Hartmann    | housekeeping_lead |     1
+     Sofia Rossi       | revenue_manager   |     1
+
+== Q9  Guest satisfaction per hotel (hotels with at least 5 reviews)
+       (HAVING, FILTER, RANK over an aggregate)
+          hotel           | reviews | avg_rating | five_star_pct | rank 
+--------------------------+---------+------------+---------------+------
+ Fernhill Berlin Mitte    |      43 |       4.26 |          44.2 |    1
+ Fernhill Hamburg Hafen   |      23 |       3.96 |          30.4 |    2
+ Fernhill Munich Altstadt |      18 |       3.89 |          16.7 |    3
+
+== Q10 Guests who have stayed at more than one Fernhill hotel
+       (COUNT DISTINCT, ordered string_agg, HAVING)
+      guest      | hotels |         cities          | completed_stays 
+-----------------+--------+-------------------------+-----------------
+ Diego Lindgren  |      3 | Berlin, Hamburg, Munich |               3
+ Liam Hoffmann   |      3 | Berlin, Hamburg, Munich |               3
+ Omar Raman      |      3 | Berlin, Hamburg, Munich |               3
+ Nadia Rossi     |      3 | Berlin, Hamburg, Munich |               3
+ Priya Watanabe  |      2 | Berlin, Hamburg         |               4
+ Lars Novak      |      2 | Berlin, Munich          |               4
+ Noah Karimi     |      2 | Berlin, Munich          |               4
+ Tomas Pereira   |      2 | Berlin, Hamburg         |               3
+ Lukas Johansson |      2 | Berlin, Hamburg         |               3
+ Daniel Popescu  |      2 | Berlin, Hamburg         |               3
+
+== Q11 Booking pace: reservations taken per month and change on the month before
+       (LAG window function)
+  month  | bookings | change_vs_prior 
+---------+----------+-----------------
+ 2026-07 |        8 |                
+ 2026-08 |       35 |              27
+ 2026-09 |       60 |              25
+ 2026-10 |       79 |              19
+ 2026-11 |      129 |              50
+ 2026-12 |       36 |             -93
+
